@@ -1,0 +1,11 @@
+.venv/
+build/
+dist/
+*.spec
+__pycache__/
+database.db
+logs/
+reports/
+watched_folder/
+config.json
+initial_passwords.txt
