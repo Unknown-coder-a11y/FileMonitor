@@ -1,0 +1,43 @@
+name: Build executables
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            sep: ";"
+          - os: macos-latest
+            name: macos
+            sep: ":"
+          - os: ubuntu-22.04   # older glibc = runs on more Linux distros
+            name: linux
+            sep: ":"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - name: Build
+        shell: bash
+        run: |
+          pyinstaller --onefile --name FileMonitor --console \
+            --add-data "templates${{ matrix.sep }}templates" --add-data "static${{ matrix.sep }}static" \
+            --collect-submodules watchdog --collect-submodules sqlalchemy.dialects.sqlite \
+            main.py
+      - name: Package
+        shell: bash
+        run: |
+          mkdir pkg && cp dist/FileMonitor* pkg/ && cp README.md pkg/
+          cd pkg && 7z a ../FileMonitor-${{ matrix.name }}.zip . || zip -r ../FileMonitor-${{ matrix.name }}.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileMonitor-${{ matrix.name }}
+          path: FileMonitor-${{ matrix.name }}.zip
